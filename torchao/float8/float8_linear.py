@@ -261,12 +261,22 @@ class Float8Linear(torch.nn.Linear):
             autocast_dtype = torch.get_autocast_gpu_dtype()
             input = input.to(autocast_dtype)
 
-        output = matmul_with_hp_or_float8_args.apply(
-            input,
-            self.weight.t(),
-            self.linear_mm_config,
-            self.config,
-        )
+        # Use checkpointing wrapper if activation checkpointing is enabled
+        if self.config.activation_checkpointing_enabled:
+            from torchao.float8.float8_linear_checkpoint import fp8_linear_with_checkpointing
+            output = fp8_linear_with_checkpointing(
+                input,
+                self.weight.t(),
+                self.linear_mm_config,
+                self.config,
+            )
+        else:
+            output = matmul_with_hp_or_float8_args.apply(
+                input,
+                self.weight.t(),
+                self.linear_mm_config,
+                self.config,
+            )
 
         if self.bias is not None:
             output = output + self.bias.to(output.dtype)

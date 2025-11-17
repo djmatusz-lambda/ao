@@ -204,6 +204,13 @@ class Float8LinearConfig:
     # same value in the forward pass as the backward passes.
     round_scales_to_power_of_2: bool = False
 
+    # If True, indicates that activation checkpointing is enabled. When this is set,
+    # the autograd function will not save high precision tensors in the forward pass
+    # to reduce memory usage, and will recompute FP8 conversions in the backward pass.
+    # This prevents the memory increase that occurs when combining FP8 training with
+    # activation checkpointing.
+    activation_checkpointing_enabled: bool = False
+
     def __post_init__(self):
         # Populate the additional cast overrides, if the user did not specify them
         # Note: this hacks around the frozen-ness of this dataclass
